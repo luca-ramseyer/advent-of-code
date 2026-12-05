@@ -43,7 +43,7 @@ const countSquares = (grid: boolean[][]) => {
 const countRotatedSquares = (trueGrid: Set<string>) => {
   let count = 0;
 
-  const points = [...trueGrid].map(point => point.split(",").map(Number))
+  const points = [...trueGrid].map(point => point.split(".").map(Number))
 
   for (const [ax, ay] of points) {
     for (const [bx, by] of points) {
