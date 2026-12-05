@@ -44,7 +44,8 @@ Why Vercel Blob for inputs: it is free on Hobby, supports private blobs, needs n
 
 The Input panel has a small **Example input** box and the **Real input**:
 
-- Paste into the textarea, or click **Upload file** / drag `input.txt` (as downloaded from adventofcode.com) onto the panel. Any text file works.
+- Paste into the textarea, or click **Upload file** / drag `input.txt` (as downloaded from adventofcode.com) onto the panel. Any text file works, and so does a Safari **`.webarchive`**: it is detected by extension or by the `bplist00` magic (binary or XML plist), the text is taken from inside Safari's `<pre>` HTML wrapper (whatever MIME type it reports) and HTML entities are decoded. Line count and first lines are shown so you can check it; broken or non-text archives give a clear error.
+- Your code receives the whole input as **one string**: `part1(input)`, then `input.strip().splitlines()`. The starter template for new days says so in a comment and the editor shows a hint.
 - The file is read in the browser (`File.text()`); the panel shows the line count, size and first lines. **Replace** picks another file, **Clear** empties it.
 - Limit 2 MB, enforced in the browser and again by the API. Binary or oversized files get a clear error and the current input stays.
 - **Save inputs** stores both in the private Blob store (owner-only API) or, in local mode, in localStorage. Inputs never go to the repo or to public pages.

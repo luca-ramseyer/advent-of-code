@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { encode } from "next-auth/jwt";
+import { BINARY_WEBARCHIVE, FIXTURE_LINES } from "../unit/webarchive.fixture";
 
 // Mints an Auth.js session cookie with the test AUTH_SECRET from playwright.config.ts,
 // so the owner-only editor can be exercised without a real GitHub OAuth round trip.
@@ -94,4 +95,25 @@ test("owner editor: upload input.txt, preview it, run part1 on it, reject oversi
 
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByTestId("input-stats")).toContainText("0 lines");
+});
+
+test("owner editor: upload a Safari .webarchive (binary plist), HTML wrapper stripped, hint visible", async ({ context, page }) => {
+  await signInAs(context, "luca-ramseyer");
+  await page.goto("/2026/0/edit");
+  await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^TypeScript/ }).click();
+  await expect(page.getByTestId("input-hint")).toContainText("one string");
+  await expect(page.getByRole("button", { name: "Upload file" })).toBeVisible();
+
+  await page.getByTestId("input-file").setInputFiles({ name: "input.webarchive", mimeType: "", buffer: Buffer.from(BINARY_WEBARCHIVE) });
+  await expect(page.getByTestId("input-stats")).toContainText(`input.webarchive · Safari web archive unwrapped to plain text · ${FIXTURE_LINES} lines`);
+  await expect(page.getByTestId("input-preview")).toContainText("588\n961");
+  await expect(page.getByTestId("input-preview")).not.toContainText("<html");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByTestId("run-status")).toHaveText("Done", { timeout: 30_000 });
+  await expect(page.getByTestId("value-part1")).toHaveText(String(FIXTURE_LINES));
+
+  await page.getByTestId("input-file").setInputFiles({ name: "broken.webarchive", mimeType: "", buffer: Buffer.from("not a plist") });
+  await expect(page.getByTestId("input-error")).toContainText("broken.webarchive: not a web archive");
+  await expect(page.getByTestId("input-stats")).toContainText(`${FIXTURE_LINES} lines`);
 });

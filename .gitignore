@@ -41,7 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 # Advent of Code puzzle inputs are private (AoC rules): never commit them
-inputs/
+/inputs/
 **/input.txt
 **/input*.txt
 **/example*.txt

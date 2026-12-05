@@ -12,6 +12,7 @@ export function RealInput({ value, onChange, onLoaded }: Props) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [fileName, setFileName] = useState("");
+  const [note, setNote] = useState("");
   const stats = inputStats(value);
 
   const load = async (file: File | undefined) => {
@@ -23,6 +24,7 @@ export function RealInput({ value, onChange, onLoaded }: Props) {
     }
     setError("");
     setFileName(file.name);
+    setNote(res.fromWebArchive ? "Safari web archive unwrapped to plain text" : "");
     onChange(res.text);
     onLoaded();
   };
@@ -66,7 +68,7 @@ export function RealInput({ value, onChange, onLoaded }: Props) {
         <input
           ref={fileRef}
           type="file"
-          accept=".txt,text/plain,text/*"
+          accept=".txt,.webarchive,text/plain,text/*,application/x-webarchive"
           hidden
           data-testid="input-file"
           onChange={(e) => {
@@ -80,12 +82,16 @@ export function RealInput({ value, onChange, onLoaded }: Props) {
         autoComplete="off"
         id="realinput"
         className="input"
-        placeholder="Paste your input or drop input.txt here…"
+        placeholder="Paste your input, or drop input.txt / input.webarchive here…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+      <p className="muted small" data-testid="input-hint" style={{ margin: "4px 0 0" }}>
+        Your code gets the whole input as <strong>one string</strong>: <code>part1(input)</code>, then <code>input.strip().splitlines()</code> (Python) or <code>{`input.trim().split("\\n")`}</code> (TS). Safari saves a .webarchive; uploading it works, the HTML wrapper is removed.
+      </p>
       <p className="muted small mono" data-testid="input-stats" style={{ margin: "4px 0 0" }}>
         {fileName && `${fileName} · `}
+        {note && `${note} · `}
         {stats.lines} lines · {fmtBytes(stats.bytes)}
       </p>
       {value && (
