@@ -52,8 +52,8 @@ const countRotatedSquares = (trueGrid: Set<string>) => {
       const deltax = bx - ax
       const deltay = by - ay
 
-      const rx = -deltax
-      const ry = deltay
+      const rx = -deltay
+      const ry = deltax
 
       const cx = bx + rx
       const cy = by + ry
