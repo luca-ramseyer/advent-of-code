@@ -3,6 +3,7 @@
 import MonacoEditor from "@monaco-editor/react";
 import { Play, Save, Square } from "lucide-react";
 import { useEffect, useState } from "react";
+import { langsToSave } from "@/lib/saveSelection";
 import { RunOutput } from "@/components/RunOutput";
 import { forRunner } from "@/lib/inputText";
 import { LANG_LABEL, LANGS, pad, type Lang, type LangTimings } from "@/lib/days";
@@ -119,7 +120,11 @@ export function Editor({ year, day, saved, templates }: Props) {
   };
 
   const save = async () => {
-    const langs = [...new Set([...dirty, lang])];
+    const langs = langsToSave(buffers, savedCode, templates);
+    if (!langs.length) {
+      setSaveMsg("Nothing to save: no language differs from its saved version or the starter template.");
+      return;
+    }
     const code = Object.fromEntries(langs.map((l) => [l, buffers[l]]));
     const timings = Object.fromEntries(langs.filter((l) => lastRun[l]?.code === buffers[l]).map((l) => [l, lastRun[l]!.timings]));
     setSaving(true);

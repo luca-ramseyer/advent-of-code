@@ -35,7 +35,7 @@ test("owner editor: buffers survive language switch, run works, inputs fall back
   await page.keyboard.press("Control+End");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Shift+Tab"); // leave the function body
-  await page.keyboard.type("# owner-edit-marker");
+  await page.keyboard.type("# owner-edit-marker", { delay: 40 });
   await page.keyboard.press("Escape"); // close any suggestion widget
   await page.getByRole("button", { name: /^TypeScript/ }).click();
   await expect(page.locator(".view-lines")).toContainText("hello from TypeScript");
@@ -116,4 +116,37 @@ test("owner editor: upload a Safari .webarchive (binary plist), HTML wrapper str
   await page.getByTestId("input-file").setInputFiles({ name: "broken.webarchive", mimeType: "", buffer: Buffer.from("not a plist") });
   await expect(page.getByTestId("input-error")).toContainText("broken.webarchive: not a web archive");
   await expect(page.getByTestId("input-stats")).toContainText(`${FIXTURE_LINES} lines`);
+});
+
+test("owner editor: Save commits only the edited language; untouched editors are a no-op", async ({ context, page }) => {
+  await signInAs(context, "luca-ramseyer");
+  const bodies: { code: Record<string, string> }[] = [];
+  await page.route("**/api/save", async (route) => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: true, branch: "solutions", commit: { sha: "abcdef1234" } } });
+  });
+  await page.goto("/2026/1/edit");
+  await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 30_000 });
+
+  // Nothing edited: Save is a no-op with a clear message and sends no request.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Nothing to save/)).toBeVisible();
+  expect(bodies).toHaveLength(0);
+
+  // Edit TypeScript only (Python stays the starter, even though it is the first tab).
+  await page.getByRole("button", { name: /^TypeScript/ }).click();
+  await page.locator(".monaco-editor").first().click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n// 12345", { delay: 40 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/^Saved TypeScript to solutions/)).toBeVisible();
+  expect(bodies).toHaveLength(1);
+  expect(Object.keys(bodies[0].code)).toEqual(["ts"]);
+  expect(bodies[0].code.ts.length).toBeGreaterThan(300); // starter plus the edit
+
+  // Saved now: a second Save has nothing to commit.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Nothing to save/)).toBeVisible();
+  expect(bodies).toHaveLength(1);
 });

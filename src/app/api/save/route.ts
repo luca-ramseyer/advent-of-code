@@ -5,6 +5,7 @@ import { config } from "@/lib/config";
 import { getDay } from "@/lib/content";
 import { LANG_FILE, LANG_LABEL, dayDir, pad, type Lang } from "@/lib/days";
 import { CONTENT_TAG, GitHubError, commitFiles } from "@/lib/github";
+import { TEMPLATES } from "@/lib/templates";
 import { parseSaveBody } from "@/lib/validate";
 
 export async function POST(req: Request) {
@@ -13,7 +14,10 @@ export async function POST(req: Request) {
 
   const parsed = parseSaveBody(await req.json().catch(() => null));
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const { year, day, code, timings } = parsed.value;
+  const { year, day, timings } = parsed.value;
+  // Defence in depth: never create a file for a language still holding the untouched starter.
+  const code = Object.fromEntries(Object.entries(parsed.value.code).filter(([l, c]) => c !== TEMPLATES[l as Lang])) as typeof parsed.value.code;
+  if (!Object.keys(code).length) return NextResponse.json({ error: "Nothing to save: only untouched starter code was sent" }, { status: 400 });
 
   const dir = dayDir(year, day);
   const files = (Object.keys(code) as Lang[]).map((l) => ({ path: `${dir}/${LANG_FILE[l]}`, content: code[l]! }));
