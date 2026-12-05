@@ -1,15 +1,17 @@
-const parseGrid = (input: string): boolean[][] => {
+const parseGrid = (input: string): {grid: boolean[][], trueGrid: Set<string>} => {
   const lines = input.trim().split("\n");
+  const trueGrid = new Set<string>()
 
-  return lines.map((line) => 
-    [...line].map((char) => char === "#")
-  )
+  return {
+    grid: lines.map((line) => [...line].map((char) => char === "#")),
+    trueGrid: trueGrid
+  }
 }
 
 const countSquares = (grid: boolean[][]) => {
   let count = 0
 
-  for (let y = 0; y < grid.length; y+1) {
+  for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
       for (let size = 1; y + size < grid.length && x + size < grid[y].length; size++) {
         if (
@@ -23,6 +25,8 @@ const countSquares = (grid: boolean[][]) => {
       }
     }
   }
+
+  return count
 }
 
 export function part1(input: string) {
