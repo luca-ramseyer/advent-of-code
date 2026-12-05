@@ -1,8 +1,8 @@
 // Request-body validation for the owner API routes (trust boundary). Pure, unit tested.
+import { MAX_INPUT_BYTES, byteLength } from "./inputText";
 import { LANGS, parseDay, parseYear, type Lang, type LangTimings, type PartTiming, type Timings } from "./days";
 
 export const MAX_CODE = 200_000;
-export const MAX_INPUT = 2_000_000;
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -51,6 +51,7 @@ export function parseInputBody(body: unknown): Result<InputBody> {
   const day = parseDay(b.day);
   if (year === null || day === null) return { ok: false, error: "Invalid year or day" };
   if (b.kind !== "input" && b.kind !== "example") return { ok: false, error: "kind must be input or example" };
-  if (typeof b.text !== "string" || b.text.length > MAX_INPUT) return { ok: false, error: "Invalid text" };
+  if (typeof b.text !== "string") return { ok: false, error: "Invalid text" };
+  if (byteLength(b.text) > MAX_INPUT_BYTES) return { ok: false, error: "Input is larger than 2 MB" };
   return { ok: true, value: { year, day, kind: b.kind, text: b.text } };
 }

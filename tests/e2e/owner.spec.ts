@@ -57,3 +57,41 @@ test("owner editor: buffers survive language switch, run works, inputs fall back
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Save failed/)).toBeVisible();
 });
+
+test("owner editor: upload input.txt, preview it, run part1 on it, reject oversized files", async ({ context, page }) => {
+  await signInAs(context, "luca-ramseyer");
+  await page.goto("/2026/0/edit");
+  await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^TypeScript/ }).click();
+
+  // A big file like a real AoC download: 3000 lines with a trailing newline.
+  const lines = Array.from({ length: 3000 }, (_, i) => `${i} ${i * 7} ${i % 13}`);
+  const fileInput = page.getByTestId("input-file");
+  await fileInput.setInputFiles({ name: "input.txt", mimeType: "text/plain", buffer: Buffer.from(lines.join("\n") + "\n") });
+  await expect(page.getByTestId("input-stats")).toContainText("input.txt · 3000 lines");
+  await expect(page.getByTestId("input-preview")).toContainText("0 0 0\n1 7 1");
+  await expect(page.getByRole("button", { name: "Run on real input" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByTestId("run-status")).toHaveText("Done", { timeout: 30_000 });
+  await expect(page.getByTestId("value-part1")).toHaveText("3000");
+  console.log(`[e2e] uploaded input.txt (3000 lines), TS part1=${await page.getByTestId("value-part1").innerText()} (${await page.getByTestId("ms-part1").innerText()})`);
+
+  // Oversized file: clear error, current input kept.
+  await fileInput.setInputFiles({ name: "huge.txt", mimeType: "text/plain", buffer: Buffer.alloc(2 * 1024 * 1024 + 1, "x") });
+  await expect(page.getByTestId("input-error")).toContainText("the limit is 2.00 MB");
+  await expect(page.getByTestId("input-stats")).toContainText("3000 lines");
+
+  // Drag and drop onto the panel goes through the same path.
+  const dt = await page.evaluateHandle(() => {
+    const d = new DataTransfer();
+    d.items.add(new File(["a\nb\n"], "drop.txt", { type: "text/plain" }));
+    return d;
+  });
+  await page.getByTestId("input-dropzone").dispatchEvent("drop", { dataTransfer: dt });
+  await expect(page.getByTestId("input-stats")).toContainText("drop.txt · 2 lines");
+  await page.screenshot({ path: "test-results/upload-panel.png" });
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByTestId("input-stats")).toContainText("0 lines");
+});

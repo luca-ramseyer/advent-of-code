@@ -21,7 +21,7 @@ solutions/2026/day00/                  # template/demo day, not a real puzzle
 src/                                   # the Next.js app
 ```
 
-Convention: both languages define `part1(input)` and `part2(input)`. Both get the same raw input string. Return values are shown as the answers, `print` / `console.log` go to the log. Async functions (`async def`, `async (input) => …`) work.
+Convention: both languages define `part1(input)` and `part2(input)`. Both get the same input string (the stored input with one trailing newline removed). Return values are shown as the answers, `print` / `console.log` go to the log. Async functions (`async def`, `async (input) => …`) work.
 
 ## Architecture
 
@@ -39,6 +39,16 @@ Convention: both languages define `part1(input)` and `part2(input)`. Both get th
 | Analytics | `@vercel/analytics` `<Analytics />` in the root layout |
 
 Why Vercel Blob for inputs: it is free on Hobby, supports private blobs, needs no extra account, and a single env var connects it. A private gist would need a classic token with `gist` scope (wider than the repo-scoped fine-grained PAT); a private repo would need a second PAT or a broader one.
+
+## Puzzle inputs in the editor
+
+The Input panel has a small **Example input** box and the **Real input**:
+
+- Paste into the textarea, or click **Upload file** / drag `input.txt` (as downloaded from adventofcode.com) onto the panel. Any text file works.
+- The file is read in the browser (`File.text()`); the panel shows the line count, size and first lines. **Replace** picks another file, **Clear** empties it.
+- Limit 2 MB, enforced in the browser and again by the API. Binary or oversized files get a clear error and the current input stays.
+- **Save inputs** stores both in the private Blob store (owner-only API) or, in local mode, in localStorage. Inputs never go to the repo or to public pages.
+- The stored copy is kept exactly as uploaded; the runner gets it with one trailing newline stripped.
 
 ## Local development
 
@@ -59,8 +69,8 @@ npm run dev                     # http://localhost:3000
 |---|---|
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests (TS runner, owner guard, request validation) |
-| `npm run test:e2e` | Playwright (Chromium): builds, starts on :3100 and runs real TS and Python (Pyodide from CDN, needs internet) through the workers, timeout + Stop, owner/non-owner API checks, editor flow. First time: `npx playwright install chromium`. |
+| `npm test` | Vitest unit tests (TS runner, owner guard, request validation, input helpers) |
+| `npm run test:e2e` | Playwright (Chromium): builds, starts on :3100 and runs real TS and Python (Pyodide from CDN, needs internet) through the workers, timeout + Stop, owner/non-owner API checks, editor flow, input file upload (3000-line file) + drag and drop + 2 MB limit. First time: `npx playwright install chromium`. |
 
 ## Environment variables
 

@@ -4,8 +4,10 @@ import MonacoEditor from "@monaco-editor/react";
 import { Play, Save, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RunOutput } from "@/components/RunOutput";
+import { forRunner } from "@/lib/inputText";
 import { LANG_LABEL, LANGS, pad, type Lang, type LangTimings } from "@/lib/days";
 import { runCode, stopRun, type RunOutcome } from "@/lib/runner/client";
+import { RealInput } from "./RealInput";
 
 type Kind = "input" | "example";
 type Props = { year: number; day: number; saved: Record<Lang, string | null>; templates: Record<Lang, string> };
@@ -20,11 +22,12 @@ function lsGet(k: string) {
     return "";
   }
 }
-function lsSet(k: string, v: string) {
+function lsSet(k: string, v: string): boolean {
   try {
     localStorage.setItem(k, v);
+    return true;
   } catch {
-    // storage blocked: nothing we can do
+    return false; // blocked or over quota
   }
 }
 
@@ -86,8 +89,8 @@ export function Editor({ year, day, saved, templates }: Props) {
   const saveInputs = async () => {
     setInputMsg("Saving…");
     if (storage === "local") {
-      (Object.keys(texts) as Kind[]).forEach((k) => lsSet(localKey(year, day, k), texts[k]));
-      setInputMsg("Saved in this browser");
+      const ok = (Object.keys(texts) as Kind[]).map((k) => lsSet(localKey(year, day, k), texts[k])).every(Boolean);
+      setInputMsg(ok ? "Saved in this browser" : "Browser storage refused it (too large or blocked); configure Blob storage");
       return;
     }
     const results = await Promise.all(
@@ -95,7 +98,8 @@ export function Editor({ year, day, saved, templates }: Props) {
         fetch("/api/inputs", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ year, day, kind, text: texts[kind] }) }),
       ),
     );
-    setInputMsg(results.every((r) => r.ok) ? "Saved to private Blob storage" : `Save failed (${results.find((r) => !r.ok)?.status})`);
+    const failed = results.find((r) => !r.ok);
+    setInputMsg(failed ? `Save failed: ${(await failed.json().catch(() => ({}))).error ?? failed.status}` : "Saved to private Blob storage");
   };
 
   const run = async () => {
@@ -103,7 +107,7 @@ export function Editor({ year, day, saved, templates }: Props) {
     setRunning(true);
     setOutcome(null);
     setStatus("Running…");
-    const res = await runCode(lang, { code, input: texts[runOn] }, { onEvent: (e) => e.type === "status" && setStatus(e.text) });
+    const res = await runCode(lang, { code, input: forRunner(texts[runOn]) }, { onEvent: (e) => e.type === "status" && setStatus(e.text) });
     setOutcome(res);
     setRunning(false);
     const ms = (p: "part1" | "part2") => {
@@ -197,13 +201,10 @@ export function Editor({ year, day, saved, templates }: Props) {
             </p>
           )}
           <label className="label" htmlFor="example">
-            Example
+            Example input
           </label>
-          <textarea spellCheck={false} autoComplete="off" id="example" className="input" value={texts.example} onChange={(e) => setTexts((t) => ({ ...t, example: e.target.value }))} />
-          <label className="label" htmlFor="realinput">
-            Real input (private)
-          </label>
-          <textarea spellCheck={false} autoComplete="off" id="realinput" className="input" value={texts.input} onChange={(e) => setTexts((t) => ({ ...t, input: e.target.value }))} />
+          <textarea spellCheck={false} autoComplete="off" id="example" className="input" style={{ minHeight: 72 }} value={texts.example} onChange={(e) => setTexts((t) => ({ ...t, example: e.target.value }))} />
+          <RealInput value={texts.input} onChange={(input) => setTexts((t) => ({ ...t, input }))} onLoaded={() => setRunOn("input")} />
           <div className="toolbar" style={{ marginTop: 8 }}>
             <button className="btn" onClick={saveInputs} disabled={storage === "loading"}>
               Save inputs
