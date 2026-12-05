@@ -20,5 +20,5 @@ export function part1(input: string) {
   .slice(0, 3)
   .map(([value, _]) => result = result * value)
 
-  return sorted[1];
+  return result;
 }
