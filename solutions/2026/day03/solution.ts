@@ -32,7 +32,7 @@ const countSquares = (grid: boolean[][]) => {
 export function part1(input: string) {
   const grid = parseGrid(input)
 
-  return countSquares(grid);
+  return countSquares(grid.grid);
 }
 
 export function part2(input: string) {
