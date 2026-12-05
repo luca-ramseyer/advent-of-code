@@ -13,6 +13,12 @@ export function part1(input: string) {
     counts.set(value, current+1)
   })
 
+  let result = 1
 
-  return counts.size;
+  const sorted = [...counts.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 3)
+  .map(([value, _]) => result = result * value)
+
+  return sorted[1];
 }
